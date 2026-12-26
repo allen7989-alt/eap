@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>倉佑健康雲平台 — V3 完整版面與前後台分離架構預覽</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .preview-shell {
+      transition: width 260ms ease, max-width 260ms ease, border-radius 260ms ease, box-shadow 260ms ease;
+    }
+    .preview-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .preview-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+      <div class="space-y-1.5">
+        <div class="inline-flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted-foreground)]">
+          <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">V3 完整定案版</span>
+          <span>倉佑健康雲平台 · eap.tsangyow.com.tw</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">31 項啟用 / 3 項停用</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">員工前台 × 後台管理 × 雙機資安分離架構</h1>
+        <p class="text-sm text-[var(--muted-foreground)] max-w-3xl">
+          已完整納入所有截圖中的 <strong>31 項啟用功能</strong>（已排除停用的防疫專區、防疫報表、防疫戰情室）。你可以切換下方頁籤，同時預覽<strong>員工前台</strong>、<strong>後台管理介面</strong>，並實測「<strong>總務制服領用登記</strong>」與「<strong>需求登記（車牌／停車位）</strong>」以及後台開關即時連動效果。
+        </p>
+      </div>
+      <div id="device-toggle-wrap" class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="btn-desktop" type="button" onclick="setDevice('desktop')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+          電腦桌面版
+        </button>
+        <button id="btn-mobile" type="button" onclick="setDevice('mobile')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+          手機行動版 (390px)
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary View Switcher -->
+    <nav class="grid grid-cols-1 md:grid-cols-3 gap-3" aria-label="檢視切換">
+      <button id="view-portal" type="button" onclick="setView('portal')"
+        class="text-left p-3.5 rounded-xl border transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">電腦 A（對外／DMZ）</span>
+          <span id="active-count-badge" class="text-xs text-[var(--muted-foreground)] tabular-nums">31 項啟用</span>
+        </div>
+        <div class="mt-1.5 font-semibold text-sm">員工行動資訊網（前台預覽）</div>
+        <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">A 版分類格式 × B 版開頭卡片，可點選「制服登記」與「車牌／停車位登記」試填。</p>
+      </button>
+
+      <button id="view-admin" type="button" onclick="setView('admin')"
+        class="text-left p-3.5 rounded-xl border transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">電腦 B（內網管理機）</span>
+          <span class="text-xs text-[var(--muted-foreground)]">僅限內網 / VPN</span>
+        </div>
+        <div class="mt-1.5 font-semibold text-sm">後台管理介面（CMS 預覽）</div>
+        <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">可開關功能（含防疫模組）、維護輪播卡片、查看制服與停車位登記紀錄。</p>
+      </button>
+
+      <button id="view-arch" type="button" onclick="setView('arch')"
+        class="text-left p-3.5 rounded-xl border transition cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">資安架構</span>
+          <span class="text-xs text-[var(--muted-foreground)]">雙機分離</span>
+        </div>
+        <div class="mt-1.5 font-semibold text-sm">前後台分離與資料流設計</div>
+        <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">說明前端主機如何透過受控 API 讀取管理平台資料庫，避免直接暴露 DB。</p>
+      </button>
+    </nav>
+
+    <!-- Main Stage -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3 sm:p-5 overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-xs text-[var(--muted-foreground)]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-flex gap-1.5 shrink-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </span>
+          <span id="stage-url" class="font-mono bg-[var(--background)] border border-[var(--border)] px-2.5 py-0.5 rounded text-[11px] sm:text-xs truncate"></span>
+        </div>
+        <span id="stage-hint"></span>
+      </div>
+
+      <div class="flex justify-center w-full overflow-x-auto py-1">
+        <div id="preview-shell" class="preview-shell w-full border border-slate-300 shadow-lg bg-white overflow-hidden rounded-xl">
+          <div id="mobile-statusbar" class="hidden bg-slate-900 text-white px-5 py-1.5 items-center justify-between text-xs font-medium">
+            <span class="tabular-nums">09:41</span>
+            <span class="w-16 h-3.5 bg-black rounded-full"></span>
+            <span class="text-[11px]">5G · 92%</span>
+          </div>
+          <div id="preview-root" class="preview-scroll overflow-y-auto" style="max-height: 760px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Summary Note -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="font-bold text-sm">連動體驗小技巧</div>
+        <p class="text-[var(--muted-foreground)] leading-relaxed">
+          你可以先切換到「<strong>後台管理介面</strong>」試著開啟或關閉任一功能（例如重新開啟防疫專區、或關閉某項功能），再切回「<strong>員工前台</strong>」，就會看到選單立即同步變化 — 這就是正式版「前端資料完全由管理平台資料庫控管」的運作方式。
+        </p>
+      </div>
+      <div class="shrink-0 flex flex-wrap gap-2">
+        <button onclick="setView('admin')" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">試玩後台開關</button>
+        <button onclick="setView('arch')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold cursor-pointer">查看資安架構</button>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const state = {
+      view: 'portal',
+      device: 'desktop',
+      slide: 0,
+      search: '',
+      activeCat: 'all',
+      bottomNav: '首頁',
+      modal: null, // 'uniform' | 'parking' | null
+      adminTab: 'modules', // 'modules' | 'slides' | 'records'
+      uniformSubmitted: false,
+      parkingSubmitted: false,
+      toast: '',
+      uniformForm: {
+        empId: 'TY-01028',
+        empName: '林佳穎',
+        dept: '行政總務部',
+        polo: '不領用',
+        maleOffice: '不領用',
+        femaleOffice: 'M',
+        winterJacket: 'M',
+        workShoe: '不領用',
+        note: ''
+      },
+      parkingForm: {
+        empId: 'TY-01028',
+        empName: '林佳穎',
+        dept: '行政總務部',
+        vehicleType: '汽車',
+        plateNo: 'ABC-1234',
+        needSpace: '需要申請停車位',
+        plant: '主廠區（範例）',
+        note: ''
+      }
+    };
+
+    const uniformItems = [
+      { key: 'polo', label: '現場人員 polo 衫', hint: '透氣排汗款（男女通用版型）', sizes: ['不領用', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL'] },
+      { key: 'maleOffice', label: '男事務／業務人員', hint: '男款襯衫／制服', sizes: ['不領用', 'S', 'M', 'L', 'XL', '2XL', '3XL'] },
+      { key: 'femaleOffice', label: '女事務／業務人員', hint: '女款襯衫／制服', sizes: ['不領用', 'XS', 'S', 'M', 'L', 'XL', '2XL'] },
+      { key: 'winterJacket', label: '冬季外套', hint: '防風保暖外套（統一版型）', sizes: ['不領用', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'] },
+      { key: 'workShoe', label: '現場人員工作鞋', hint: '安全防護工作鞋（單位：cm）', sizes: ['不領用', '23.0', '23.5', '24.0', '24.5', '25.0', '25.5', '26.0', '26.5', '27.0', '27.5', '28.0', '28.5', '29.0'] }
+    ];
+
+    const slides = [
+      {
+        id: 's1', enabled: true, badge: '年度開放登記', badgeClass: 'bg-sky-50 text-sky-800', meta: '總務制服領用 · 5 項尺寸',
+        title: '【總務】2027 年度制服領用登記開放填寫',
+        desc: '含現場人員 polo 衫、男/女事務業務人員、冬季外套與現場人員工作鞋。',
+        cta: '填寫制服尺寸登記', ctaClass: 'bg-sky-700 hover:bg-sky-600 text-white', action: 'uniform'
+      },
+      {
+        id: 's2', enabled: true, badge: '需求登記', badgeClass: 'bg-teal-50 text-teal-800', meta: '汽機車車牌／停車位',
+        title: '【總務】員工汽機車車牌與停車位需求登記',
+        desc: '新進人員或更換車輛之同仁，請填報車牌號碼與廠區停車位需求。',
+        cta: '前往需求登記', ctaClass: 'bg-teal-700 hover:bg-teal-600 text-white', action: 'parking'
+      },
+      {
+        id: 's3', enabled: true, badge: '進行中調查', badgeClass: 'bg-rose-50 text-rose-700', meta: '優先邀請 · 約 2 分鐘',
+        title: '【調查】提供您的意見，讓系統更完美！',
+        desc: '協助我們了解您在手機與電腦上最常使用的功能與改進建議。',
+        cta: '立即填寫問卷', ctaClass: 'bg-rose-600 hover:bg-rose-500 text-white', action: 'toast'
+      },
+      {
+        id: 's4', enabled: true, badge: '特約新上架', badgeClass: 'bg-amber-50 text-amber-800', meta: '本月新增 18 筆',
+        title: '冬季員工特約優惠：餐飲、旅遊與健檢專案',
+        desc: '出示倉佑員工識別證或平台優惠碼，即可享有專屬折扣與贈禮。',
+        cta: '查看特約廠商', ctaClass: 'bg-amber-600 hover:bg-amber-500 text-white', action: 'toast'
+      }
+    ];
+
+    const categories = [
+      { id: 'daily', name: '日常行政與申辦', short: '日常行政', tone: 'sky' },
+      { id: 'benefit', name: '福利與社團活動', short: '福利活動', tone: 'amber' },
+      { id: 'health', name: '健康與安全照護', short: '健康安全', tone: 'rose' },
+      { id: 'feedback', name: '意見互動與調查', short: '互動調查', tone: 'teal' },
+      { id: 'learn', name: '學習、理財與關懷', short: '學習關懷', tone: 'emerald' },
+      { id: 'personal', name: '移工專區與個人設定', short: '專區設定', tone: 'indigo' }
+    ];
+
+    // Full 34 inventory (31 enabled + 3 disabled pandemic modules)
+    const features = [
+      // 日常行政與申辦 (6)
+      { id: 'notice', cat: 'daily', name: '公告', sub: '最新通知與宣導', badge: 4, hot: true, enabled: true, icon: 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z' },
+      { id: 'meal', cat: 'daily', name: '員工訂餐', sub: '每日便當與登記', badge: 0, hot: true, enabled: true, icon: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z' },
+      { id: 'uniform', cat: 'daily', name: '總務制服領用登記', sub: '年度尺寸調查填報', badge: 0, statusTag: '登記中', hot: false, enabled: true, icon: 'M6 4l3 2h6l3-2 3 4-3 2-2-1v11H8V9l-2 1-3-2 3-4z' },
+      { id: 'parking', cat: 'daily', name: '需求登記', sub: '汽機車車牌與停車位', badge: 0, statusTag: '可試填', hot: false, enabled: true, icon: 'M5 17h14v-5l-2-5H7l-2 5v5zm2 0v2m10-2v2M7.5 14h.01M16.5 14h.01M6.5 11h11' },
+      { id: 'entry', cat: 'daily', name: '進廠登記', sub: '人員與訪客進廠', badge: 0, hot: false, enabled: true, icon: 'M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1' },
+      { id: 'security', cat: 'daily', name: '電子保全登記', sub: '設定與解除紀錄', badge: 0, hot: false, enabled: true, icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
+
+      // 福利與社團活動 (7)
+      { id: 'welfare', cat: 'benefit', name: '福委會專區', sub: '福利補助與資訊', badge: 2, hot: false, enabled: true, icon: 'M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7' },
+      { id: 'vendor', cat: 'benefit', name: '特約廠商', sub: '員工專屬折扣', badge: 18, hot: true, enabled: true, icon: 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z' },
+      { id: 'travel', cat: 'benefit', name: '員工旅遊', sub: '行程梯次與補助', badge: 0, hot: false, enabled: true, icon: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+      { id: 'event', cat: 'benefit', name: '活動報名', sub: '公司活動線上登記', badge: 0, hot: false, enabled: true, icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+      { id: 'club', cat: 'benefit', name: '社團活動', sub: '社團一覽與加入', badge: 0, hot: false, enabled: true, icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
+      { id: 'groupbuy', cat: 'benefit', name: '員工團購', sub: '限時合購與取貨', badge: 0, hot: false, enabled: true, icon: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z' },
+      { id: 'flea', cat: 'benefit', name: '跳蚤市場', sub: '二手交流與刊登', badge: 0, hot: false, enabled: true, icon: 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4' },
+
+      // 健康與安全照護 (4 active + 3 disabled)
+      { id: 'medical', cat: 'health', name: '醫療與健康', sub: '健檢補助與衛教', badge: 3, hot: true, enabled: true, icon: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z' },
+      { id: 'weather', cat: 'health', name: '身體氣象站', sub: '健康指數與檢測', badge: 0, hot: false, enabled: true, icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
+      { id: 'counsel', cat: 'health', name: '心理諮商', sub: '保密 EAP 預約', badge: 0, hot: false, enabled: true, icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z' },
+      { id: 'safety', cat: 'health', name: '工安園地', sub: '安全宣導與通報', badge: 0, hot: false, enabled: true, icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' },
+      { id: 'covid_zone', cat: 'health', name: '防疫專區', sub: '已停用（可於後台重啟）', badge: 0, hot: false, enabled: false, legacy: true, icon: 'M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636' },
+      { id: 'covid_report', cat: 'health', name: '防疫報表', sub: '已停用（可於後台重啟）', badge: 0, hot: false, enabled: false, legacy: true, icon: 'M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+      { id: 'covid_room', cat: 'health', name: '防疫戰情室', sub: '已停用（可於後台重啟）', badge: 0, hot: false, enabled: false, legacy: true, icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+
+      // 意見互動與調查 (4)
+      { id: 'survey', cat: 'feedback', name: '問卷調查', sub: '系統滿意度調查', badge: 0, hot: false, enabled: true, icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+      { id: 'vote', cat: 'feedback', name: '票選活動', sub: '員工票選與抽獎', badge: 0, hot: false, enabled: true, icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z' },
+      { id: 'suggestion', cat: 'feedback', name: '員工意見箱', sub: '建議與匿名反映', badge: 0, hot: false, enabled: true, icon: 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+      { id: 'board', cat: 'feedback', name: '需求留言板', sub: '問題反應與追蹤', badge: 0, hot: false, enabled: true, icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
+
+      // 學習、理財與關懷 (7)
+      { id: 'onboarding', cat: 'learn', name: '新人學習地圖', sub: '報到指引與課程', badge: 0, hot: false, enabled: true, icon: 'M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7' },
+      { id: 'training', cat: 'learn', name: '線上教育訓練', sub: '數位課程與認證', badge: 0, hot: false, enabled: true, icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
+      { id: 'insurance', cat: 'learn', name: '保險資源', sub: '團保與理賠須知', badge: 0, hot: false, enabled: true, icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+      { id: 'finance', cat: 'learn', name: '理財資訊', sub: '信託與財務規劃', badge: 0, hot: false, enabled: true, icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+      { id: 'retire', cat: 'learn', name: '退休規劃', sub: '勞退試算與準備', badge: 0, hot: false, enabled: true, icon: 'M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z' },
+      { id: 'social', cat: 'learn', name: '社會資源', sub: '托育長照與補助', badge: 0, hot: false, enabled: true, icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+      { id: 'charity', cat: 'learn', name: '社會福利慈善基金會', sub: '急難救助與公益', badge: 0, hot: false, enabled: true, icon: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' },
+
+      // 移工專區與個人設定 (3)
+      { id: 'foreign', cat: 'personal', name: 'Foreign Labor Zone', sub: '外籍移工多語專區', badge: 0, hot: false, enabled: true, icon: 'M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9' },
+      { id: 'profile', cat: 'personal', name: '基本資料修改', sub: '聯絡電話與個人資訊', badge: 0, hot: false, enabled: true, icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+      { id: 'settings', cat: 'personal', name: '選項設定', sub: '密碼與系統偏好', badge: 0, hot: false, enabled: true, icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' }
+    ];
+
+    const records = {
+      uniform: [
+        { time: '2026/12/26 09:12', emp: 'TY-01028 林佳穎', dept: '行政總務部', detail: '女事務制服 M、冬季外套 M' },
+        { time: '2026/12/26 08:45', emp: 'TY-02114 黃冠宇', dept: '製造一部', detail: '現場 polo 衫 L、工作鞋 27.0 cm' },
+        { time: '2026/12/25 16:30', emp: 'TY-01502 張志豪', dept: '業務部', detail: '男事務制服 XL、冬季外套 XL' }
+      ],
+      parking: [
+        { time: '2026/12/26 10:05', emp: 'TY-01893 劉美玲', dept: '品保部', detail: '機車 · MKN-8892（申請機車停車位／主廠區）' },
+        { time: '2026/12/25 14:22', emp: 'TY-01105 吳柏翰', dept: '研發部', detail: '汽車 · BQT-5521（申請汽車停車位／主廠區）' }
+      ]
+    };
+
+    const toneMap = {
+      sky: { icon: 'bg-sky-50 text-sky-700', dot: 'bg-sky-600' },
+      amber: { icon: 'bg-amber-50 text-amber-700', dot: 'bg-amber-500' },
+      rose: { icon: 'bg-rose-50 text-rose-600', dot: 'bg-rose-500' },
+      teal: { icon: 'bg-teal-50 text-teal-700', dot: 'bg-teal-600' },
+      emerald: { icon: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-600' },
+      indigo: { icon: 'bg-indigo-50 text-indigo-700', dot: 'bg-indigo-600' }
+    };
+
+    function cloudLogo(size = 34) {
+      return `
+      <svg width="${size}" height="${Math.round(size * 0.72)}" viewBox="0 0 64 46" fill="none" aria-hidden="true" class="shrink-0">
+        <path d="M18 42h31c7.18 0 13-5.6 13-12.5 0-6.24-4.76-11.42-10.97-12.34C49.25 9.1 41.88 3 33.1 3 23.62 3 15.86 10.17 15.05 19.2 7.72 19.9 2 25.86 2 33.1 2 38.02 6.08 42 11.12 42H18z" fill="#0ea5e9"/>
+        <circle cx="24" cy="21" r="4.2" fill="#fff"/>
+        <path d="M17 34c0-4.2 3.1-7.2 7-7.2s7 3 7 7.2" fill="#fff"/>
+        <circle cx="40" cy="21" r="4.2" fill="#fff"/>
+        <path d="M33 34c0-4.2 3.1-7.2 7-7.2s7 3 7 7.2" fill="#fff"/>
+        <path d="M40 31.8l-.6-.54C37.2 29.3 35.8 28 35.8 26.4c0-1.28 1-2.25 2.25-2.25.73 0 1.43.34 1.95.88a2.68 2.68 0 011.95-.88c1.25 0 2.25.97 2.25 2.25 0 1.6-1.4 2.9-3.6 4.86l-.6.54z" fill="#f43f5e"/>
+      </svg>`;
+    }
+
+    function icon(path, cls = 'w-5 h-5') {
+      return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+    }
+
+    function getCat(id) { return categories.find(c => c.id === id); }
+    function enabledFeatures() { return features.filter(f => f.enabled); }
+    function enabledSlides() { return slides.filter(s => s.enabled); }
+
+    function setView(v) { state.view = v; state.modal = null; render(); }
+    function setDevice(d) { state.device = d; render(); }
+    function setSlide(i) {
+      const list = enabledSlides();
+      if (!list.length) return;
+      state.slide = (i + list.length) % list.length;
+      render();
+    }
+    function setActiveCat(id) { state.activeCat = id; renderGroupsOnly(); renderCatPillsOnly(); }
+    function setSearch(v) { state.search = v; renderGroupsOnly(); }
+    function openModal(type) {
+      state.modal = type;
+      state.uniformSubmitted = false;
+      state.parkingSubmitted = false;
+      render();
+    }
+    function closeModal() { state.modal = null; render(); }
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => { state.toast = ''; render(); }, 2200);
+    }
+
+    function toggleFeatureEnabled(id) {
+      const item = features.find(f => f.id === id);
+      if (!item) return;
+      item.enabled = !item.enabled;
+      showToast(`後台已${item.enabled ? '啟用' : '停用'}「${item.name}」，前台將同步更新`);
+    }
+
+    function toggleSlideEnabled(id) {
+      const s = slides.find(x => x.id === id);
+      if (!s) return;
+      s.enabled = !s.enabled;
+      state.slide = 0;
+      showToast(`輪播卡片已${s.enabled ? '上架' : '下架'}：「${s.badge}」`);
+    }
+
+    function handleFeatureClick(id, name) {
+      if (id === 'uniform') { openModal('uniform'); return; }
+      if (id === 'parking') { openModal('parking'); return; }
+      showToast(`開啟「${name}」功能頁`);
+    }
+
+    function handleSlideAction(action, cta) {
+      if (action === 'uniform') { openModal('uniform'); return; }
+      if (action === 'parking') { openModal('parking'); return; }
+      showToast(`前往：${cta}`);
+    }
+
+    function submitUniform(e) {
+      e.preventDefault();
+      state.uniformSubmitted = true;
+      const f = state.uniformForm;
+      const summary = uniformItems.filter(it => f[it.key] !== '不領用').map(it => `${it.label} ${f[it.key]}${it.key==='workShoe'?'cm':''}`).join('、') || '無領用';
+      records.uniform.unshift({ time: '剛剛（預覽送出）', emp: `${f.empId} ${f.empName}`, dept: f.dept, detail: summary });
+      render();
+    }
+
+    function submitParking(e) {
+      e.preventDefault();
+      state.parkingSubmitted = true;
+      const f = state.parkingForm;
+      records.parking.unshift({ time: '剛剛（預覽送出）', emp: `${f.empId} ${f.empName}`, dept: f.dept, detail: `${f.vehicleType} · ${f.plateNo}（${f.needSpace}／${f.plant}）` });
+      render();
+    }
+
+    function renderCatPillsHTML() {
+      const list = enabledFeatures();
+      const chips = [{ id: 'all', label: `全部 (${list.length})` }, ...categories.map(c => ({ id: c.id, label: c.short }))];
+      return chips.map(ch => `
+        <button onclick="setActiveCat('${ch.id}')"
+          class="px-3 py-1 rounded-full text-xs whitespace-nowrap border transition cursor-pointer ${state.activeCat === ch.id ? 'bg-sky-700 text-white border-sky-700 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:bg-sky-50'}">
+          ${ch.label}
+        </button>
+      `).join('');
+    }
+    function renderCatPillsOnly() {
+      const el = document.getElementById('cat-pills-wrap');
+      if (el) el.innerHTML = renderCatPillsHTML();
+    }
+
+    function tileHTML(f) {
+      const t = toneMap[getCat(f.cat).tone];
+      const highlight = f.id === 'uniform' || f.id === 'parking';
+      return `
+      <button onclick="handleFeatureClick('${f.id}', '${f.name}')"
+        class="relative flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-50/80 hover:bg-white border ${highlight ? 'border-sky-300 ring-1 ring-sky-100' : 'border-slate-200/80'} hover:border-sky-400 hover:shadow-sm transition text-left cursor-pointer min-w-0">
+        <div class="w-9 h-9 rounded-xl ${t.icon} flex items-center justify-center shrink-0">${icon(f.icon, 'w-4 h-4')}</div>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold text-slate-900 truncate">${f.name}</div>
+          <div class="text-[11px] text-slate-500 truncate mt-0.5">${f.sub}</div>
+        </div>
+        ${f.badge ? `<span class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm tabular-nums">${f.badge}</span>` : ''}
+        ${f.statusTag ? `<span class="absolute -top-1.5 -right-1 px-1.5 h-5 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm">${f.statusTag}</span>` : ''}
+      </button>`;
+    }
+
+    function renderGroupsHTML() {
+      const m = state.device === 'mobile';
+      const q = state.search.trim();
+      let pool = enabledFeatures();
+      if (state.activeCat !== 'all') pool = pool.filter(f => f.cat === state.activeCat);
+      if (q) pool = pool.filter(f => f.name.toLowerCase().includes(q.toLowerCase()) || f.sub.toLowerCase().includes(q.toLowerCase()));
+
+      if (!pool.length) {
+        return `<div class="bg-white border border-dashed border-slate-300 rounded-2xl p-6 text-center text-xs text-slate-500">找不到符合「${q}」的功能項目</div>`;
+      }
+
+      if (q || state.activeCat !== 'all') {
+        const heading = q ? `搜尋結果（${pool.length}）` : `${getCat(state.activeCat).name}（${pool.length}）`;
+        return `
+        <section class="bg-white border border-slate-200 rounded-2xl ${m ? 'p-3.5' : 'p-4'} space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs sm:text-sm font-bold text-slate-900">${heading}</h4>
+            <button onclick="state.search=''; state.activeCat='all'; render();" class="text-[11px] font-semibold text-sky-700 hover:underline cursor-pointer">顯示全部</button>
+          </div>
+          <div class="grid ${m ? 'grid-cols-2 gap-2' : 'grid-cols-3 lg:grid-cols-4 gap-2.5'}">
+            ${pool.map(f => tileHTML(f)).join('')}
+          </div>
+        </section>`;
+      }
+
+      return categories.map(cat => {
+        const items = enabledFeatures().filter(f => f.cat === cat.id);
+        if (!items.length) return '';
+        const t = toneMap[cat.tone];
+        const sum = items.reduce((a, b) => a + b.badge, 0);
+        return `
+        <section class="bg-white border border-slate-200/90 rounded-2xl ${m ? 'p-3.5' : 'p-4'} space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full ${t.dot}"></span>
+              <h4 class="text-xs sm:text-sm font-bold text-slate-900">${cat.name}</h4>
+            </div>
+            ${sum
+              ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 tabular-nums">${sum} 則新訊息</span>`
+              : `<span class="text-[11px] text-slate-400 tabular-nums">${items.length} 項</span>`
+            }
+          </div>
+          <div class="grid ${m ? 'grid-cols-2 gap-2' : 'grid-cols-3 lg:grid-cols-4 gap-2.5'}">
+            ${items.map(f => tileHTML(f)).join('')}
+          </div>
+        </section>`;
+      }).join('');
+    }
+    function renderGroupsOnly() {
+      const el = document.getElementById('groups-wrap');
+      if (el) el.innerHTML = renderGroupsHTML();
+    }
+
+    function renderPortal() {
+      const m = state.device === 'mobile';
+      const activeSlides = enabledSlides();
+      const safeIdx = activeSlides.length ? state.slide % activeSlides.length : 0;
+      const s = activeSlides[safeIdx];
+      const hotItems = enabledFeatures().filter(f => f.hot);
+      const totalUnread = enabledFeatures().reduce((a, b) => a + b.badge, 0);
+
+      return `
+      <div class="bg-[#f4f8fc] text-slate-900 min-h-[600px] flex flex-col">
+        <!-- Compact Header -->
+        <header class="bg-white border-b border-slate-200 ${m ? 'px-3.5 py-2.5' : 'px-7 py-3'} flex items-center justify-between gap-2 sticky top-0 z-20">
+          <div class="flex items-center gap-2 min-w-0">
+            ${cloudLogo(m ? 30 : 36)}
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-900 truncate leading-tight">倉佑健康雲平台</div>
+              <div class="text-[10px] sm:text-[11px] text-teal-700 font-medium truncate">Employee Assistance &amp; Care</div>
+            </div>
+          </div>
+          ${m ? `
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="handleFeatureClick('foreign', 'Foreign Labor Zone')" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-[10px] font-bold cursor-pointer">EN</button>
+              <button onclick="showToast('查看 ${totalUnread} 則未讀通知')" class="relative p-2 rounded-xl bg-slate-100 text-slate-700 cursor-pointer" aria-label="通知">
+                ${icon('M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9', 'w-4 h-4')}
+                <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white tabular-nums">${totalUnread}</span>
+              </button>
+            </div>
+          ` : `
+            <nav class="flex items-center gap-4 text-xs font-medium text-slate-600">
+              <span class="text-sky-700 font-bold border-b-2 border-sky-600 pb-0.5">首頁</span>
+              <button onclick="setActiveCat('daily')" class="hover:text-slate-900 cursor-pointer">日常行政</button>
+              <button onclick="setActiveCat('benefit')" class="hover:text-slate-900 cursor-pointer">福利活動</button>
+              <button onclick="handleFeatureClick('foreign', 'Foreign Labor Zone')" class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold border border-indigo-200 cursor-pointer">Foreign Zone</button>
+              <button onclick="showToast('檢視 ${totalUnread} 則未讀通知')" class="inline-flex items-center gap-1 hover:text-slate-900 cursor-pointer">
+                通知 <span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold tabular-nums">${totalUnread}</span>
+              </button>
+              <span class="h-4 w-px bg-slate-200"></span>
+              <button onclick="showToast('已安全登出（模擬）')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer">登出</button>
+            </nav>
+          `}
+        </header>
+
+        <!-- B-style Warm Hero + Card Highlight -->
+        <section class="bg-gradient-to-br from-teal-700 via-sky-700 to-sky-900 text-white ${m ? 'px-3.5 py-3.5' : 'px-7 py-6'}">
+          <div class="max-w-5xl mx-auto grid ${m ? 'grid-cols-1 gap-3' : 'grid-cols-12 gap-6 items-center'}">
+            <div class="${m ? 'space-y-1' : 'col-span-7 space-y-2'}">
+              <div class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full text-sky-50">
+                <span>❤</span> 樂在倉佑 · 幸福職場
+              </div>
+              <h3 class="${m ? 'text-base' : 'text-2xl'} font-bold leading-snug">工作安心、生活開心、健康放心</h3>
+              ${m ? '' : `<p class="text-xs text-sky-100 leading-relaxed max-w-md">一站式整合行政登記、員工福利、醫療健康、教育訓練與關懷資源，資料即時由內網管理平台同步。</p>`}
+            </div>
+            ${s ? `
+            <div class="${m ? '' : 'col-span-5'} bg-white text-slate-900 rounded-2xl ${m ? 'p-3' : 'p-4'} shadow-md space-y-2">
+              <div class="flex items-center justify-between gap-2 text-[10px] sm:text-[11px]">
+                <span class="font-bold px-2 py-0.5 rounded-full ${s.badgeClass}">${s.badge}</span>
+                <div class="flex items-center gap-1 text-slate-400">
+                  <span class="truncate hidden sm:inline">${s.meta}</span>
+                  <button onclick="setSlide(${safeIdx - 1})" class="w-5 h-5 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer" aria-label="上一則">‹</button>
+                  <button onclick="setSlide(${safeIdx + 1})" class="w-5 h-5 rounded-full hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer" aria-label="下一則">›</button>
+                </div>
+              </div>
+              <div class="${m ? 'text-xs' : 'text-sm'} font-bold leading-snug">${s.title}</div>
+              ${m ? '' : `<p class="text-[11px] text-slate-500 leading-relaxed">${s.desc}</p>`}
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <button onclick="handleSlideAction('${s.action}', '${s.cta}')" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition cursor-pointer ${s.ctaClass}">${s.cta} →</button>
+                <div class="flex items-center gap-1 pl-1">
+                  ${activeSlides.map((_, idx) => `
+                    <button onclick="setSlide(${idx})" class="h-1.5 rounded-full transition cursor-pointer ${safeIdx === idx ? 'w-4 bg-sky-700' : 'w-1.5 bg-slate-300'}" aria-label="切換至第 ${idx + 1} 則"></button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>` : `<div class="${m ? '' : 'col-span-5'} bg-white/15 rounded-2xl p-4 text-xs text-sky-100">目前後台尚未上架重點輪播卡片。</div>`}
+          </div>
+        </section>
+
+        <!-- A-style Content -->
+        <main class="max-w-5xl w-full mx-auto ${m ? 'px-3.5 py-3.5 space-y-3.5 pb-6' : 'px-7 py-5 space-y-4'} flex-1">
+          <!-- Top 4 Frequent Shortcuts -->
+          ${hotItems.length ? `
+          <section class="space-y-2">
+            <div class="flex items-center justify-between px-0.5">
+              <h4 class="text-xs font-bold text-slate-700">最常用捷徑</h4>
+              <span class="text-[11px] text-slate-400">可由後台調整釘選</span>
+            </div>
+            <div class="grid grid-cols-4 ${m ? 'gap-2' : 'gap-3'}">
+              ${hotItems.map(f => {
+                const t = toneMap[getCat(f.cat).tone];
+                return `
+                <button onclick="handleFeatureClick('${f.id}', '${f.name}')"
+                  class="relative bg-white border border-slate-200 hover:border-sky-400 rounded-2xl ${m ? 'py-2.5 px-1 flex-col items-center text-center' : 'p-3.5 flex-row items-center text-left'} flex gap-2 transition cursor-pointer">
+                  <div class="${m ? 'w-9 h-9' : 'w-10 h-10'} rounded-xl ${t.icon} flex items-center justify-center shrink-0">${icon(f.icon, 'w-4.5 h-4.5')}</div>
+                  <div class="min-w-0">
+                    <div class="${m ? 'text-[11px]' : 'text-xs'} font-bold text-slate-900 truncate">${f.name}</div>
+                    ${m ? '' : `<div class="text-[11px] text-slate-500 mt-0.5 truncate">${f.sub}</div>`}
+                  </div>
+                  ${f.badge ? `<span class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow-sm tabular-nums">${f.badge}</span>` : ''}
+                </button>`;
+              }).join('')}
+            </div>
+          </section>` : ''}
+
+          <!-- Search + Filter -->
+          <section class="flex flex-col ${m ? 'gap-2.5' : 'md:flex-row md:items-center justify-between gap-3'}">
+            <div class="relative ${m ? 'w-full' : 'w-72'} shrink-0">
+              <span class="absolute left-3 top-2 text-slate-400">${icon('M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z', 'w-4 h-4')}</span>
+              <input type="text" value="${state.search.replace(/"/g, '&quot;')}" oninput="setSearch(this.value)"
+                placeholder="搜尋功能（車牌、制服、團購、諮商…）"
+                class="w-full pl-9 pr-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            </div>
+            <div id="cat-pills-wrap" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${renderCatPillsHTML()}
+            </div>
+          </section>
+
+          <div id="groups-wrap" class="space-y-3.5">${renderGroupsHTML()}</div>
+
+          <footer class="pt-2 pb-1 text-center text-[11px] text-slate-400">
+            登入者：TY-01028 林佳穎 · 倉佑實業 員工健康雲平台
+          </footer>
+        </main>
+
+        ${m ? `
+        <nav class="sticky bottom-0 bg-white/95 backdrop-blur border-t border-slate-200 grid grid-cols-4 py-2 px-1 z-20">
+          ${[
+            { k: '首頁', i: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3' },
+            { k: '訂餐', i: 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17' },
+            { k: '說明', i: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+            { k: '登出', i: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1' }
+          ].map(x => `
+            <button onclick="state.bottomNav='${x.k}'; showToast('底部導覽：${x.k}')"
+              class="flex flex-col items-center gap-0.5 text-[11px] ${state.bottomNav===x.k ? 'text-sky-700 font-bold' : 'text-slate-500'} cursor-pointer">
+              ${icon(x.i, 'w-5 h-5')}
+              <span>${x.k}</span>
+            </button>
+          `).join('')}
+        </nav>` : ''}
+      </div>`;
+    }
+
+    function renderAdmin() {
+      const enabledCount = features.filter(f => f.enabled).length;
+      const disabledCount = features.length - enabledCount;
+      return `
+      <div class="bg-slate-50 text-slate-900 min-h-[600px] flex flex-col">
+        <!-- Admin Topbar -->
+        <header class="bg-slate-900 text-white px-5 sm:px-7 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-sky-500 flex items-center justify-center font-bold text-sm">A</div>
+            <div>
+              <div class="font-bold text-sm leading-tight">倉佑健康雲 — 後台管理平台（內網專用機）</div>
+              <div class="text-[11px] text-slate-400">資料直接寫入管理端資料庫，並透過受控 API 同步至對外前端主機</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-semibold">內網 VPN 連線中</span>
+        </header>
+
+        <div class="p-4 sm:p-6 space-y-5 flex-1">
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] text-slate-500">啟用中前台功能</div>
+              <div class="text-xl font-bold text-sky-700 tabular-nums mt-0.5">${enabledCount} 項</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] text-slate-500">已停用功能（含防疫）</div>
+              <div class="text-xl font-bold text-slate-600 tabular-nums mt-0.5">${disabledCount} 項</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] text-slate-500">制服領用登記筆數</div>
+              <div class="text-xl font-bold text-teal-700 tabular-nums mt-0.5">${records.uniform.length} 筆</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-3.5">
+              <div class="text-[11px] text-slate-500">車牌／停車位登記筆數</div>
+              <div class="text-xl font-bold text-amber-700 tabular-nums mt-0.5">${records.parking.length} 筆</div>
+            </div>
+          </div>
+
+          <!-- Admin Sub Tabs -->
+          <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+            ${[
+              { k: 'modules', l: '功能選單維護（啟用／停用）' },
+              { k: 'slides', l: '首頁輪播卡片管理' },
+              { k: 'records', l: '制服／停車位登記紀錄' }
+            ].map(t => `
+              <button onclick="state.adminTab='${t.k}'; render();"
+                class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${state.adminTab === t.k ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">${t.l}</button>
+            `).join('')}
+          </div>
+
+          ${state.adminTab === 'modules' ? `
+            <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold">全部系統模組（${features.length} 項）</span>
+                <span class="text-slate-500">切換開關後，點上方「員工前台」即可看到同步結果</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left min-w-[560px]">
+                  <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2.5 px-4 font-semibold">功能名稱</th>
+                      <th class="py-2.5 px-3 font-semibold">所屬分類</th>
+                      <th class="py-2.5 px-3 font-semibold">未讀 / 標籤</th>
+                      <th class="py-2.5 px-3 font-semibold">狀態</th>
+                      <th class="py-2.5 px-4 font-semibold text-right">前台顯示開關</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${features.map(f => `
+                      <tr class="${f.enabled ? '' : 'bg-slate-50/80 text-slate-400'}">
+                        <td class="py-2.5 px-4 font-semibold ${f.enabled ? 'text-slate-900' : 'text-slate-500'}">${f.name}</td>
+                        <td class="py-2.5 px-3">${getCat(f.cat).name}</td>
+                        <td class="py-2.5 px-3">${f.badge ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold tabular-nums">${f.badge}</span>` : (f.statusTag ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 font-bold">${f.statusTag}</span>` : '—')}</td>
+                        <td class="py-2.5 px-3">${f.enabled ? '<span class="text-emerald-700 font-semibold">● 啟用中</span>' : '<span class="text-slate-400">○ 已停用</span>'}</td>
+                        <td class="py-2.5 px-4 text-right">
+                          <button onclick="toggleFeatureEnabled('${f.id}')"
+                            class="px-3 py-1 rounded-full text-[11px] font-semibold transition cursor-pointer ${f.enabled ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'}">
+                            ${f.enabled ? '關閉' : '啟用'}
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          ${state.adminTab === 'slides' ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${slides.map(sl => `
+                <div class="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between gap-3 ${sl.enabled ? '' : 'opacity-60'}">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${sl.badgeClass}">${sl.badge}</span>
+                      <span class="text-[11px] font-semibold ${sl.enabled ? 'text-emerald-700' : 'text-slate-400'}">${sl.enabled ? '上架中' : '已下架'}</span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900">${sl.title}</div>
+                    <p class="text-xs text-slate-500">${sl.desc}</p>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-[11px] text-slate-400">按鈕：${sl.cta}</span>
+                    <button onclick="toggleSlideEnabled('${sl.id}')"
+                      class="px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${sl.enabled ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-sky-700 text-white'}">${sl.enabled ? '下架' : '重新上架'}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${state.adminTab === 'records' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs">
+                  <span class="font-bold">總務制服領用登記（${records.uniform.length}）</span>
+                  <button onclick="showToast('匯出制服登記 Excel（正式版串接後端 API）')" class="text-sky-700 font-semibold hover:underline cursor-pointer">匯出 Excel</button>
+                </div>
+                <div class="divide-y divide-slate-100 text-xs">
+                  ${records.uniform.map(r => `
+                    <div class="px-4 py-3 space-y-0.5">
+                      <div class="flex items-center justify-between"><span class="font-bold text-slate-900">${r.emp}</span><span class="text-[11px] text-slate-400">${r.time}</span></div>
+                      <div class="text-[11px] text-slate-500">${r.dept} · ${r.detail}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between text-xs">
+                  <span class="font-bold">需求登記：車牌／停車位（${records.parking.length}）</span>
+                  <button onclick="showToast('匯出停車位登記 Excel（正式版串接後端 API）')" class="text-sky-700 font-semibold hover:underline cursor-pointer">匯出 Excel</button>
+                </div>
+                <div class="divide-y divide-slate-100 text-xs">
+                  ${records.parking.map(r => `
+                    <div class="px-4 py-3 space-y-0.5">
+                      <div class="flex items-center justify-between"><span class="font-bold text-slate-900">${r.emp}</span><span class="text-[11px] text-slate-400">${r.time}</span></div>
+                      <div class="text-[11px] text-slate-500">${r.dept} · ${r.detail}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </div>`;
+    }
+
+    function renderArchitecture() {
+      return `
+      <div class="bg-slate-50 text-slate-900 p-5 sm:p-7 space-y-6">
+        <div class="space-y-1">
+          <h3 class="text-lg font-bold">前端與管理平台雙機資安分離架構</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            符合你要求的資安原則：<strong>對外前端主機不包含後台程式、也絕不直接連接資料庫</strong>；所有選單、公告、輪播與登記資料皆透過受控 HTTPS API 由內網管理平台主機提供。
+          </p>
+        </div>
+
+        <!-- Visual Flow Diagram -->
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-3 items-stretch text-xs">
+          <!-- Users -->
+          <div class="lg:col-span-2 bg-white border border-slate-300 rounded-2xl p-4 flex flex-col justify-center items-center text-center gap-2">
+            <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center">${icon('M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z')}</div>
+            <div class="font-bold">員工手機 / 電腦</div>
+            <div class="text-[11px] text-slate-500">eap.tsangyow.com.tw<br/>僅可存取前台網站</div>
+          </div>
+
+          <div class="lg:col-span-1 flex items-center justify-center text-sky-600 font-bold text-sm">
+            <span class="hidden lg:inline">HTTPS →</span>
+            <span class="lg:hidden">↓ HTTPS</span>
+          </div>
+
+          <!-- Server A: DMZ Frontend -->
+          <div class="lg:col-span-3 bg-sky-50 border-2 border-sky-400 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded bg-sky-700 text-white text-[10px] font-bold">電腦 A · DMZ 前端主機</span>
+            </div>
+            <div class="font-bold text-sm text-sky-950">倉佑員工行動資訊網</div>
+            <ul class="text-[11px] text-sky-900 space-y-1 list-disc pl-4">
+              <li>提供 RWD 網頁介面（A+B 定案版）</li>
+              <li><strong>不含</strong>任何後台管理介面與 DB 帳密</li>
+              <li>可設定 API Gateway / 反向代理轉發</li>
+              <li>開啟 WAF、Rate Limit 與 CSP 標頭</li>
+            </ul>
+          </div>
+
+          <!-- Firewall Gate -->
+          <div class="lg:col-span-1 flex flex-col items-center justify-center gap-1 text-center">
+            <div class="px-2 py-1 rounded-lg bg-amber-100 border border-amber-400 text-amber-900 text-[10px] font-bold leading-tight">
+              防火牆白名單<br/>受控 API
+            </div>
+            <div class="text-[10px] text-slate-500">mTLS / Token<br/>禁開放 DB Port</div>
+          </div>
+
+          <!-- Server B: Internal Admin + DB -->
+          <div class="lg:col-span-4 bg-slate-900 text-white rounded-2xl p-4 space-y-3 border-2 border-slate-700">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 text-[10px] font-bold">電腦 B · 內網管理與資料庫主機</span>
+              <span class="text-[10px] text-slate-400">僅限內網/VPN</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-slate-800 border border-slate-700 rounded-xl p-2.5 space-y-1">
+                <div class="font-bold text-sky-300">後台管理平台 (CMS)</div>
+                <div class="text-slate-300 leading-relaxed">維護功能開關、排序、公告、輪播卡、查詢/匯出登記資料。</div>
+              </div>
+              <div class="bg-slate-800 border border-slate-700 rounded-xl p-2.5 space-y-1">
+                <div class="font-bold text-emerald-300">資料庫 (SQL / PG)</div>
+                <div class="text-slate-300 leading-relaxed">menu_items、banners、uniform_orders、parking_requests、audit_logs。</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 text-[11px] text-slate-300">
+              <strong class="text-amber-300">最小權限 API 契約範例：</strong>
+              <div class="font-mono text-[10px] text-slate-200 mt-1 space-y-0.5">
+                <div>GET  /api/v1/portal/config  （僅回傳 enabled=true）</div>
+                <div>POST /api/v1/uniform/register</div>
+                <div>POST /api/v1/parking/register</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core DB Tables & Security Checklist -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="font-bold text-sm">建議核心資料表結構</div>
+            <ul class="space-y-1.5 text-slate-600 list-disc pl-4 leading-relaxed">
+              <li><strong>menu_categories / menu_items</strong>：分類、名稱、圖示、連結網址、排序、未讀數、<code>is_enabled</code>（啟用/停用）。</li>
+              <li><strong>hero_banners</strong>：開頭重點卡片（標題、摘要、標籤、上下架起迄時間、對應動作）。</li>
+              <li><strong>uniform_registrations</strong>：年度、工號、姓名、部門、5 項尺寸欄位、備註、送出時間。</li>
+              <li><strong>parking_registrations</strong>：工號、車種（汽車/機車）、車牌號碼、是否申請車位、廠區、審核狀態。</li>
+              <li><strong>audit_logs</strong>：記錄後台每一次修改與資料匯出操作者與 IP。</li>
+            </ul>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
+            <div class="font-bold text-sm">部署與資安實作重點</div>
+            <ul class="space-y-1.5 text-slate-600 list-disc pl-4 leading-relaxed">
+              <li><strong>網路隔離</strong>：電腦 A 僅能呼叫電腦 B 的指定 API Port（HTTPS 443），嚴禁直連資料庫連接埠（1433 / 3306 / 5432）。</li>
+              <li><strong>雙重驗證</strong>：員工前台使用 SSO/JWT 驗證身分後才可送出登記；後台管理員強制內網/VPN ＋ 權限控管（RBAC）。</li>
+              <li><strong>資安防護</strong>：所有輸入參數採用 Parameterized Query 防 SQL Injection、嚴格限制 CORS 來源、對外 API 僅回傳必要欄位。</li>
+              <li><strong>可彈性對接</strong>：我可先幫你把「前端介面＋標準化 API 規格文件＋後台資料庫建表 SQL」完整做好，之後直接接上你們現有後台電腦！</li>
+            </ul>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderUniformModal() {
+      const f = state.uniformForm;
+      const selectedSummary = uniformItems.filter(it => f[it.key] !== '不領用');
+      return `
+      <div class="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal()">
+        <div class="bg-white text-slate-900 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="bg-gradient-to-r from-sky-700 to-teal-700 text-white px-5 py-4 flex items-start justify-between gap-3">
+            <div>
+              <div class="inline-flex text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">2027 年度開放登記</div>
+              <h3 class="text-base font-bold mt-1">總務制服領用登記</h3>
+              <p class="text-[11px] text-sky-100 mt-0.5">送出後資料將透過 API 寫入內網管理平台資料庫。</p>
+            </div>
+            <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-base cursor-pointer">×</button>
+          </div>
+          <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+            ${state.uniformSubmitted ? `
+              <div class="text-center py-4 space-y-3">
+                <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+                <div class="text-sm font-bold">已完成登記（已同步寫入後台「登記紀錄」預覽）</div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left space-y-1.5">
+                  <div class="text-[11px] text-slate-500">${f.empId} · ${f.empName}（${f.dept}）</div>
+                  ${selectedSummary.length ? selectedSummary.map(it => `<div class="flex justify-between py-1 border-b border-slate-200/70 last:border-0"><span>${it.label}</span><span class="font-bold text-sky-700">${f[it.key]}${it.key==='workShoe'?' cm':''}</span></div>`).join('') : '<div class="text-slate-500">所有項目皆為不領用</div>'}
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="state.uniformSubmitted=false; render();" class="flex-1 py-2 rounded-xl border border-slate-300 font-semibold cursor-pointer">返回修改</button>
+                  <button onclick="setView('admin'); state.adminTab='records'; render();" class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer">去後台看紀錄 →</button>
+                </div>
+              </div>
+            ` : `
+              <form onsubmit="submitUniform(event)" class="space-y-3.5">
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">工號</label><input value="${f.empId}" oninput="state.uniformForm.empId=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">姓名</label><input value="${f.empName}" oninput="state.uniformForm.empName=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">部門</label><input value="${f.dept}" oninput="state.uniformForm.dept=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                </div>
+                <div class="space-y-2">
+                  ${uniformItems.map(it => `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200">
+                      <div><div class="font-bold">${it.label}</div><div class="text-[11px] text-slate-500">${it.hint}</div></div>
+                      <select onchange="state.uniformForm['${it.key}']=this.value" class="sm:w-32 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold">
+                        ${it.sizes.map(sz => `<option value="${sz}" ${f[it.key]===sz?'selected':''}>${sz}${it.key==='workShoe'&&sz!=='不領用'?' cm':''}</option>`).join('')}
+                      </select>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold cursor-pointer">取消</button>
+                  <button type="submit" class="flex-1 py-2 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-semibold cursor-pointer">送出制服登記（預覽模擬）</button>
+                </div>
+              </form>
+            `}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderParkingModal() {
+      const f = state.parkingForm;
+      return `
+      <div class="fixed inset-0 z-50 bg-slate-900/55 flex items-center justify-center p-3 sm:p-5" onclick="if(event.target===this) closeModal()">
+        <div class="bg-white text-slate-900 w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="bg-gradient-to-r from-teal-700 to-sky-700 text-white px-5 py-4 flex items-start justify-between gap-3">
+            <div>
+              <div class="inline-flex text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">需求登記 · 總務管理</div>
+              <h3 class="text-base font-bold mt-1">員工汽機車車牌與停車位登記</h3>
+              <p class="text-[11px] text-sky-100 mt-0.5">填報車牌資訊並申請廠區停車位，送出後由後台總務審核。</p>
+            </div>
+            <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white text-base cursor-pointer">×</button>
+          </div>
+          <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+            ${state.parkingSubmitted ? `
+              <div class="text-center py-4 space-y-3">
+                <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+                <div class="text-sm font-bold">已完成車牌／停車位需求登記（已寫入後台預覽）</div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-left space-y-1">
+                  <div class="text-[11px] text-slate-500">${f.empId} · ${f.empName}（${f.dept}）</div>
+                  <div>車種與車牌：<strong>${f.vehicleType} · ${f.plateNo}</strong></div>
+                  <div>登記需求：<strong>${f.needSpace}</strong>（${f.plant}）</div>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="state.parkingSubmitted=false; render();" class="flex-1 py-2 rounded-xl border border-slate-300 font-semibold cursor-pointer">返回修改</button>
+                  <button onclick="setView('admin'); state.adminTab='records'; render();" class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-semibold cursor-pointer">去後台看紀錄 →</button>
+                </div>
+              </div>
+            ` : `
+              <form onsubmit="submitParking(event)" class="space-y-3.5">
+                <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">工號</label><input value="${f.empId}" oninput="state.parkingForm.empId=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">姓名</label><input value="${f.empName}" oninput="state.parkingForm.empName=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                  <div><label class="block text-[10px] text-slate-500 mb-0.5">部門</label><input value="${f.dept}" oninput="state.parkingForm.dept=this.value" class="w-full bg-white border border-slate-200 rounded-lg px-2 py-1 text-xs font-medium"/></div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold mb-1">車輛類型</label>
+                    <select onchange="state.parkingForm.vehicleType=this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold">
+                      <option value="汽車" ${f.vehicleType==='汽車'?'selected':''}>汽車</option>
+                      <option value="機車" ${f.vehicleType==='機車'?'selected':''}>機車</option>
+                      <option value="電動自行車" ${f.vehicleType==='電動自行車'?'selected':''}>電動自行車</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">車牌號碼</label>
+                    <input required value="${f.plateNo}" oninput="state.parkingForm.plateNo=this.value.toUpperCase()" placeholder="例：ABC-1234" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono uppercase"/>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold mb-1">停車位申請需求</label>
+                    <select onchange="state.parkingForm.needSpace=this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold">
+                      <option value="需要申請停車位" ${f.needSpace==='需要申請停車位'?'selected':''}>需要申請停車位</option>
+                      <option value="僅登記車牌（不需車位）" ${f.needSpace==='僅登記車牌（不需車位）'?'selected':''}>僅登記車牌（不需車位）</option>
+                      <option value="更換車牌（保留原車位）" ${f.needSpace==='更換車牌（保留原車位）'?'selected':''}>更換車牌（保留原車位）</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold mb-1">停放廠區（由後台維護）</label>
+                    <select onchange="state.parkingForm.plant=this.value" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold">
+                      <option value="主廠區（範例）" ${f.plant==='主廠區（範例）'?'selected':''}>主廠區（範例）</option>
+                      <option value="其他廠區／總部" ${f.plant==='其他廠區／總部'?'selected':''}>其他廠區／總部</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-bold mb-1">備註（選填）</label>
+                  <input value="${f.note}" oninput="state.parkingForm.note=this.value" placeholder="如：車色、廠區門口進出說明…" class="w-full px-3 py-2 rounded-xl border border-slate-200"/>
+                </div>
+                <div class="flex gap-2 pt-1">
+                  <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold cursor-pointer">取消</button>
+                  <button type="submit" class="flex-1 py-2 rounded-xl bg-teal-700 hover:bg-teal-600 text-white font-semibold cursor-pointer">送出需求登記（預覽模擬）</button>
+                </div>
+              </form>
+            `}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function render() {
+      const enabledCount = features.filter(f => f.enabled).length;
+      document.getElementById('active-count-badge').textContent = `${enabledCount} 項啟用`;
+
+      ['portal', 'admin', 'arch'].forEach(v => {
+        document.getElementById(`view-${v}`).className = state.view === v
+          ? 'text-left p-3.5 rounded-xl border-2 border-[var(--primary)] bg-[var(--card)] shadow-sm transition cursor-pointer'
+          : 'text-left p-3.5 rounded-xl border border-[var(--border)] bg-[var(--card)] opacity-80 hover:opacity-100 transition cursor-pointer';
+      });
+
+      // Only show mobile toggle on portal view
+      document.getElementById('device-toggle-wrap').style.display = state.view === 'portal' ? 'flex' : 'none';
+      const activeDev = 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+      const idleDev = 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:opacity-85';
+      document.getElementById('btn-desktop').className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${state.device === 'desktop' ? activeDev : idleDev}`;
+      document.getElementById('btn-mobile').className = `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${state.device === 'mobile' ? activeDev : idleDev}`;
+
+      const shell = document.getElementById('preview-shell');
+      const sb = document.getElementById('mobile-statusbar');
+      if (state.view === 'portal' && state.device === 'mobile') {
+        shell.style.width = '390px';
+        shell.style.maxWidth = '100%';
+        shell.style.borderRadius = '28px';
+        shell.style.borderWidth = '6px';
+        shell.style.borderColor = '#0f172a';
+        sb.className = 'flex bg-slate-900 text-white px-5 py-1.5 items-center justify-between text-xs font-medium';
+      } else {
+        shell.style.width = '100%';
+        shell.style.maxWidth = '100%';
+        shell.style.borderRadius = '12px';
+        shell.style.borderWidth = '1px';
+        shell.style.borderColor = '#cbd5e1';
+        sb.className = 'hidden';
+      }
+
+      if (state.view === 'portal') {
+        document.getElementById('stage-url').textContent = 'https://eap.tsangyow.com.tw/  （電腦 A · DMZ 前端）';
+        document.getElementById('stage-hint').textContent = '可點選「總務制服領用登記」或「需求登記」試填，送出後可到後台查看';
+      } else if (state.view === 'admin') {
+        document.getElementById('stage-url').textContent = 'https://admin-intranet.tsangyow.local/  （電腦 B · 內網後台）';
+        document.getElementById('stage-hint').textContent = '試著切換功能啟用／停用，再切回前台即可看到同步更新';
+      } else {
+        document.getElementById('stage-url').textContent = 'Architecture · Separated Frontend / Admin / Database';
+        document.getElementById('stage-hint').textContent = '雙機分離資安架構與資料表規劃';
+      }
+
+      const root = document.getElementById('preview-root');
+      let html = state.view === 'portal' ? renderPortal() : (state.view === 'admin' ? renderAdmin() : renderArchitecture());
+      if (state.modal === 'uniform') html += renderUniformModal();
+      if (state.modal === 'parking') html += renderParkingModal();
+      if (state.toast) {
+        html += `<div class="fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-xl border border-slate-700">${state.toast}</div>`;
+      }
+      root.innerHTML = html;
+    }
+
+    render();
+  </script>
+</body>
+</html>
